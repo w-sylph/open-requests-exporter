@@ -52,6 +52,11 @@ Automated checks (Vitest, `tests/exportOpenRequests.test.ts`) cover:
 - Exact `open` matching, invalid request fields, and deduplication rules.
 - CSV escaping and pagination loops.
 
-## AI assistance
+## AI Assistance
 
-Tool: _<name your tool>_. Prompt used: _<paste one prompt>_. Changed/rejected/verified: _<one suggestion and how you checked it>_.
+**Tool:** Claude and Codex.
+
+**Prompt used:** "Update the checker to skip requests without `id` and `title` properties. Add tests for invalid request field types and null `id` or `title` values."
+
+**Verified:** While reviewing the initial code, I found it didn't handle malformed data well: records with missing, non-string, null, empty or whitespace-only `id` or `title` values could get through, and malformed response bodies weren't handled by a dedicated error. I prompted Codex to fix these with a request checker and a `MalformedResponseError`, and to move the error classes into `src/errors.ts`. I then checked the generated code and ran the unit tests, including the new ones for invalid field types and malformed bodies, and tried the mock API by hand with malformed responses and incorrect `next` paths. Every change came from issues I found during that review and testing.
+
