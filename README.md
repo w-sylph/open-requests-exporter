@@ -2,7 +2,13 @@
 
 Reads the paginated mock `GET /requests` API (starting at `/requests`, following `next` until `null`) and exports open requests to `open_requests.csv` with columns `id,title`.
 
-Rules: only `status === 'open'` is kept, duplicates are removed by `id` (first open occurrence wins, first-seen order preserved). If any page returns a non-200 status, the failing path and status are printed, the process exits with code 1, and any existing CSV is left untouched (all pages are fetched before anything is written, and the file is written atomically).
+Filtering rules:
+
+- Only requests with `status === 'open'` are exported. The status type is limited to `open` or `closed`.
+- Requests are skipped if `id` or `title` is missing, is not a string, or is empty/whitespace-only.
+- Duplicate IDs are removed; the first valid open occurrence wins, preserving first-seen order. Closed or invalid requests do not block a later valid open request with the same ID.
+
+If a page returns a non-200 status, a `RequestFailedError` includes the failing path and status. If a successful response has a missing body or a non-array `items` field, a `MalformedResponseError` includes the path. Either error stops the export. All pages are fetched before anything is written, and the CSV is written atomically, so an existing file is left untouched if fetching fails.
 
 ## Setup
 
@@ -39,12 +45,12 @@ npm test
 npm run typecheck
 ```
 
-Automated checks (Vitest, `tests/exportOpenRequests.test.ts`):
+Automated checks (Vitest, `tests/exportOpenRequests.test.ts`) cover:
 
-1. Expected CSV for the mock data.
-2. Page 2 returns HTTP 503: error carries path and status, existing CSV untouched.
-
-Plus extra unit tests for exact `open` matching, dedupe rules, CSV escaping and pagination loops.
+- Expected CSV for the mock data.
+- HTTP failures and malformed response bodies.
+- Exact `open` matching, invalid request fields, and deduplication rules.
+- CSV escaping and pagination loops.
 
 ## AI assistance
 
