@@ -45,12 +45,12 @@ npm test
 npm run typecheck
 ```
 
-Automated checks (Vitest, `tests/exportOpenRequests.test.ts`) cover:
+Automated checks (Vitest, `tests/exportOpenRequests.test.ts`):
 
-- Expected CSV for the mock data.
-- HTTP failures and malformed response bodies.
-- Exact `open` matching, invalid request fields, and deduplication rules.
-- CSV escaping and pagination loops.
+1. **Expected CSV:** the mock data exports exactly `R1,Check meter` and `R3,"Review pump, then log"`.
+2. **Page 2 returns HTTP 503:** the export fails with the failing path and status, and an existing CSV is left untouched.
+
+Additional tests cover malformed response bodies, exact `open` matching, invalid request fields, deduplication rules, CSV escaping and pagination loops.
 
 ## AI Assistance
 
