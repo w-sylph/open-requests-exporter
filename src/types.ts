@@ -1,7 +1,9 @@
+export type RequestStatus = 'open' | 'closed'
+
 export interface ServiceRequest {
   id: string
   title: string
-  status: string
+  status: RequestStatus
 }
 
 export interface Page {

@@ -4,9 +4,10 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { exportOpenRequests } from '../src/exportOpenRequests'
 import { mockApi, mockApiWithFailure } from '../src/mockApi'
-import { RequestFailedError, fetchOpenRequests } from '../src/requests'
+import { RequestFailedError } from '../src/errors'
+import { fetchOpenRequests } from '../src/requests'
 import { escapeField, toCsv } from '../src/csv'
-import type { Fetcher } from '../src/types'
+import type { Fetcher, Page } from '../src/types'
 
 let dir: string
 let outputPath: string
@@ -59,9 +60,23 @@ describe('check 2: page 2 returns HTTP 503', () => {
   })
 })
 
+describe('malformed responses', () => {
+  it('throws a dedicated error with the path when items are missing', async () => {
+    const fetcher: Fetcher = () => ({
+      status: 200,
+      json: { items: null, next: null } as unknown as Page
+    })
+
+    await expect(fetchOpenRequests(fetcher)).rejects.toMatchObject({
+      name: 'MalformedResponseError',
+      path: '/requests'
+    })
+  })
+})
+
 describe('filtering and deduplication', () => {
-  const single = (items: { id: string, title: string, status: string }[]): Fetcher =>
-    () => ({ status: 200, json: { items, next: null } })
+  const single = (items: unknown[]): Fetcher =>
+    () => ({ status: 200, json: { items, next: null } as unknown as Page })
 
   it('keeps only status exactly open', async () => {
     const rows = await fetchOpenRequests(
@@ -73,6 +88,22 @@ describe('filtering and deduplication', () => {
       ])
     )
     expect(rows).toEqual([{ id: 'A', title: 'a' }])
+  })
+
+  it('skips requests with invalid or null ids and titles', async () => {
+    const rows = await fetchOpenRequests(
+      single([
+        { id: 'A', title: 'valid', status: 'open' },
+        { id: 42, title: 'numeric id', status: 'open' },
+        { id: 'B', title: 42, status: 'open' },
+        { id: null, title: 'null id', status: 'open' },
+        { id: 'C', title: null, status: 'open' },
+        { title: 'missing id', status: 'open' },
+        { id: 'D', status: 'open' }
+      ])
+    )
+
+    expect(rows).toEqual([{ id: 'A', title: 'valid' }])
   })
 
   it('keeps the first open occurrence of an id', async () => {

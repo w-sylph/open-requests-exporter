@@ -1,6 +1,6 @@
 import { exportOpenRequests } from './exportOpenRequests'
 import { mockApi, mockApiWithFailure } from './mockApi'
-import { RequestFailedError } from './requests'
+import { RequestFailedError } from './errors'
 
 const OUTPUT_PATH = 'open_requests.csv'
 

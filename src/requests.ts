@@ -1,17 +1,17 @@
-import type { Fetcher, OpenRequest } from './types'
+import type { Fetcher, OpenRequest, ServiceRequest } from './types'
+import { MalformedResponseError, RequestFailedError } from './errors'
 
 export const START_PATH = '/requests'
 
-export class RequestFailedError extends Error {
-  readonly path: string
-  readonly status: number
-
-  constructor(path: string, status: number) {
-    super(`Request failed: GET ${path} returned HTTP ${status}`)
-    this.name = 'RequestFailedError'
-    this.path = path
-    this.status = status
-  }
+function shouldSkipRequest(item: ServiceRequest, seenIds: Set<string>): boolean {
+  return (
+    typeof item.id !== 'string' ||
+    item.id.trim().length === 0 ||
+    typeof item.title !== 'string' ||
+    item.title.trim().length === 0 ||
+    item.status !== 'open' ||
+    seenIds.has(item.id)
+  )
 }
 
 export async function fetchOpenRequests(
@@ -34,13 +34,13 @@ export async function fetchOpenRequests(
       throw new RequestFailedError(path, response.status)
     }
     if (!response.json || !Array.isArray(response.json.items)) {
-      throw new Error(`Malformed response body for ${path}`)
+      throw new MalformedResponseError(path)
     }
 
     for (const item of response.json.items) {
       // Status must be exactly 'open'. Only open records take part in dedupe,
       // so a closed record never blocks a later open record with the same id.
-      if (item.status !== 'open' || seenIds.has(item.id)) {
+      if (shouldSkipRequest(item, seenIds)) {
         continue
       }
       seenIds.add(item.id)

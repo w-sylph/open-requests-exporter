@@ -11,10 +11,10 @@ const pages: Record<string, Page> = {
   '/requests?page=2': {
     items: [
       { id: 'R1', title: 'Updated title', status: 'open' },
-      { id: 'R3', title: 'Review pump, then log', status: 'open' }
+      { id: 'R3', title: 'Review pump, then log', status: 'open' },
     ],
     next: null
-  }
+  },
 }
 
 export function mockApi(path: string): ApiResponse {
